@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "home.adblock",
+  "publisher": "home",
+  "version": "1.1.3",
+  "name": "Фильтр рекламы",
+  "description": "DNS-фильтр рекламы и личный список блокировок.",
+  "router": {
+    "minimum": "24.10.0",
+    "services": ["dnsmasq"]
+  },
+  "dependencies": [],
+  "permissions": ["storage.private", "dns.block"],
+  "contributes": ["menu.adblock"]
+}
