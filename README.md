@@ -4,7 +4,7 @@
 
 | Расширение | Что добавляет | Скачать |
 | --- | --- | --- |
-| [Фильтр рекламы](adblock/) | Фильтрация DNS и личный список блокировок | [1.1.3 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.adblock.owh) |
+| [Фильтр рекламы](adblock/) | Фильтрация DNS и личный список блокировок | [1.1.3 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.adfilter.owh) |
 | [SQM](sqm/) | Управление очередями и задержкой под нагрузкой | [1.1.1 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.sqm.owh) |
 | [Telegram](telegram/) | Уведомления о состоянии сети | [1.3.0 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.telegram.owh) |
 | [Мобильная панель](mobile/) | Доступ с iPhone в домашней сети | [1.3.1 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.mobile.owh) |
