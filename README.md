@@ -1,6 +1,6 @@
 # Расширения OWHome
 
-[OWHome для Mac](https://github.com/OWHome/app#ru-mac) показывает состояние домашней сети без расширений. Выберите нужные функции и скачайте подписанные файлы из [последнего выпуска](https://github.com/OWHome/modules/releases/latest).
+[OWHome](https://github.com/OWHome/app) показывает состояние домашней сети без расширений. Выберите нужные функции и скачайте подписанные файлы из [последнего выпуска](https://github.com/OWHome/modules/releases/latest).
 
 | Расширение | Что добавляет | Скачать |
 | --- | --- | --- |
