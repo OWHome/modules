@@ -1,18 +1,18 @@
 # Расширения OWHome
 
-[OWHome для Mac](https://github.com/PerchikKirill/openwrt-home#ru-mac) показывает состояние домашней сети без расширений. Выберите нужные функции и скачайте подписанные файлы из [последнего выпуска](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest).
+[OWHome для Mac](https://github.com/OWHome/app#ru-mac) показывает состояние домашней сети без расширений. Выберите нужные функции и скачайте подписанные файлы из [последнего выпуска](https://github.com/OWHome/modules/releases/latest).
 
 | Расширение | Что добавляет | Скачать |
 | --- | --- | --- |
-| [Фильтр рекламы](adblock/) | Фильтрация DNS и личный список блокировок | [1.1.3 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.adfilter.owh) |
-| [SQM](sqm/) | Управление очередями и задержкой под нагрузкой | [1.1.1 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.sqm.owh) |
-| [Telegram](telegram/) | Уведомления о состоянии сети | [1.3.0 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.telegram.owh) |
-| [Мобильная панель](mobile/) | Доступ с iPhone в домашней сети | [1.3.1 · .owh](https://github.com/PerchikKirill/openwrt-home-modules/releases/latest/download/home.mobile.owh) |
+| [Фильтр рекламы](adblock/) | Фильтрация DNS и личный список блокировок | [1.1.3 · .owh](https://github.com/OWHome/modules/releases/latest/download/home.adfilter.owh) |
+| [SQM](sqm/) | Управление очередями и задержкой под нагрузкой | [1.1.1 · .owh](https://github.com/OWHome/modules/releases/latest/download/home.sqm.owh) |
+| [Telegram](telegram/) | Уведомления о состоянии сети | [1.3.0 · .owh](https://github.com/OWHome/modules/releases/latest/download/home.telegram.owh) |
+| [Мобильная панель](mobile/) | Доступ с iPhone в домашней сети | [1.3.1 · .owh](https://github.com/OWHome/modules/releases/latest/download/home.mobile.owh) |
 
 ## Установка на Mac
 
-1. [Проверьте требования к роутеру](https://github.com/PerchikKirill/openwrt-home#ru-support) и подключитесь к нему из OWHome.
-2. Откройте **Расширения → Выбрать архивы** и выберите файлы `.owh` без распаковки. В версии 0.3.3 используйте установку из файлов. Кнопка GitHub в этой версии ещё обращается к старым адресам.
+1. [Проверьте требования к роутеру](https://github.com/OWHome/app#ru-support) и подключитесь к нему из OWHome.
+2. Откройте **Расширения → Выбрать архивы** и выберите файлы `.owh` без распаковки. В версии 0.3.5 и более ранних версиях устанавливайте и обновляйте расширения из файлов. Кнопка GitHub в этих версиях обращается к старым адресам.
 3. Проверьте издателя и разрешения каждого пакета. Для изменения настроек роутера приложение отдельно запросит подтверждение.
 
 Для обновления выберите подписанный файл с большей версией. Откат доступен во вкладке **Установленные**. Отключение модуля на Mac сохраняет уже применённые настройки роутера.
@@ -21,7 +21,14 @@
 
 ## Разработка
 
-Каждая папка содержит исходники панели, манифест и сценарий сборки. Версии модулей независимы. В стабильный выпуск включаются четыре актуальных архива с постоянными именами `home.<имя>.owh`. Для подписи официального модуля нужен ключ издателя. Для собственного расширения начните с [примера SDK](https://github.com/PerchikKirill/openwrt-home/tree/main/examples/resources) и [руководства](https://github.com/PerchikKirill/openwrt-home/blob/main/docs/extensions.md).
+Для сборки из исходников клонируйте оба репозитория в соседние каталоги. Скрипты ищут SDK в каталоге `openwrt-home`. Если приложение уже лежит в другом месте, укажите путь к нему в переменной `OWH_HOME`.
+
+```sh
+git clone https://github.com/OWHome/app.git openwrt-home
+git clone https://github.com/OWHome/modules.git
+```
+
+Каждая папка содержит исходники панели, манифест и сценарий сборки. Версии модулей независимы. В стабильный выпуск включаются четыре актуальных архива с постоянными именами `home.<имя>.owh`. Для подписи официального модуля нужен ключ издателя. Для собственного расширения начните с [примера SDK](https://github.com/OWHome/app/tree/main/examples/resources) и [руководства](https://github.com/OWHome/app/blob/main/docs/extensions.md).
 
 ## Лицензия
 
