@@ -1,0 +1,47 @@
+name: Publish signed modules
+on:
+  push:
+    branches: [main]
+    paths: ['releases/modules-2026-12-29.md']
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.event.head_commit.message == 'Publish signed OWHome modules 2026-12-29'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch signed packages and verify their pinned hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir packages
+          gh release download modules-2026-12-26.3 --dir packages \
+            -p home.mobile.owh -p home.sqm.owh -p home.telegram.owh
+          gh api repos/OWHome/modules/git/blobs/4e24eb7ef7a02b1d68ccf8ecb2f2d0e62befb444 --jq .content | base64 -d > packages/home.adfilter.owh
+          cd packages
+          cat >SHA256SUMS <<'HASHES'
+          744c8a9db3424b7c40904edb73f90f254ae6585144ab9f1121921603d5f5532e  home.adfilter.owh
+          2de13375dfd96e005ec076eb9c8a94bde4fcc0631d1229617feeaa07b5e3cb9b  home.mobile.owh
+          065d672b3e19e4da152024748c277a5fec2993c7962b84923555603bcc4be865  home.sqm.owh
+          e8578da61591dd8766652894fac44d50c2db06a85fc9c3e7b587419dc8887ce4  home.telegram.owh
+          HASHES
+          sha256sum --check SHA256SUMS
+          for package in *.owh; do
+            unzip -tq "$package"
+            unzip -p "$package" signature.ed25519 | head -c 32 | sha256sum | grep -q '^68acc91487b7c88f45d596931f78921a4d3ff5599e67d829ddd46c97d90fa5e0 '
+          done
+          unzip -p home.adfilter.owh manifest.json | jq -e '.id=="home.adblock" and .version=="1.2.0"'
+      - name: Publish the complete set
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create modules-2026-12-29 --target "$GITHUB_SHA" \
+            --title "Расширения OWHome · 29 декабря 2026" \
+            --notes-file releases/modules-2026-12-29.md packages/*.owh packages/SHA256SUMS
