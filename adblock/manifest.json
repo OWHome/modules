@@ -2,9 +2,9 @@
   "api": 1,
   "id": "home.adblock",
   "publisher": "home",
-  "version": "1.1.3",
+  "version": "1.2.0",
   "name": "Фильтр рекламы",
-  "description": "DNS-фильтр рекламы и личный список блокировок.",
+  "description": "Три базы рекламы с обновлением на роутере, локальная база и личный список блокировок.",
   "router": {
     "minimum": "24.10.0",
     "services": ["dnsmasq"]

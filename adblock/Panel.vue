@@ -8,19 +8,49 @@ import { canApply, dnsState, errors, parseDomains, type DNSState } from './clien
 const props = defineProps<{ host: DNSHost; busy: boolean; offline: boolean }>()
 const state = shallowRef<DNSState>()
 const draft = ref<DNSConfig>({ auto: true, personal: [], feed: [] })
+const supportsSources = ref(false)
+const options = [
+  { id: 'mobile', title: 'AdGuard · Мобильная реклама' },
+  { id: 'russian', title: 'AdGuard · Русскоязычные сайты' },
+  { id: 'shadow', title: 'ShadowWhisperer · Ads' },
+] as const
 const domain = ref('')
 const problem = ref('')
 const message = ref('')
 const uncertain = ref(false)
 const sending = ref('')
 const file = ref<HTMLInputElement>()
-const editable = computed(() => canApply(state.value, uncertain.value) && !props.offline && !props.busy)
+const editable = computed(
+  () => !sending.value && canApply(state.value, uncertain.value) && !props.offline && !props.busy,
+)
 const changed = computed(
   () => !state.value?.installed || JSON.stringify(state.value.config) !== JSON.stringify(draft.value),
 )
 const count = computed(
   () => new Set([...draft.value.personal, ...(draft.value.auto ? draft.value.feed : [])]).size,
 )
+const activeSources = computed(
+  () => draft.value.auto && options.some(({ id }) => draft.value.sources?.[id]),
+)
+function listInfo(id: string) {
+  const item = state.value?.lists?.find((list) => list.id === id)
+  return item ? 'v' + item.version + ' · доменов ' + item.count : 'Загрузка при включении'
+}
+function checkedAt(seconds: number) {
+  const d = new Date(seconds * 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return (
+    pad(d.getDate()) +
+    '.' +
+    pad(d.getMonth() + 1) +
+    '.' +
+    d.getFullYear() +
+    ' в ' +
+    pad(d.getHours()) +
+    ':' +
+    pad(d.getMinutes())
+  )
+}
 function report(code: string) {
   problem.value = errors[code] ?? 'Не удалось проверить DNS. Прочитай состояние заново.'
   if (code === 'uncertain' || code === 'pending' || code === 'stale') uncertain.value = true
@@ -41,6 +71,7 @@ async function request(intent: DNSIntent) {
       report('uncertain')
       return
     }
+    supportsSources.value = !!result.supportsSources
     state.value = parsed.data
     uncertain.value = false
     if (parsed.data.reason) {
@@ -48,13 +79,21 @@ async function request(intent: DNSIntent) {
       return
     }
     draft.value = structuredClone(parsed.data.config)
+    if (supportsSources.value && !draft.value.sources) {
+      // Existing installations keep their current blocking policy until opted in.
+      const on = !parsed.data.installed
+      draft.value.sources = { mobile: on, russian: on, shadow: on, daily: true }
+      if (parsed.data.installed) parsed.data.config.sources = { ...draft.value.sources }
+    }
     if (!parsed.data.installed) draft.value.feed = [...defaults]
     domain.value = ''
     if (intent.action !== 'status')
       message.value =
         intent.action === 'remove'
           ? 'Правила и автозапуск удалены.'
-          : 'Роутер подтвердил работу DNS. Правила сохранены.'
+          : intent.action === 'refresh'
+            ? 'Проверка завершена. На роутере действуют актуальные базы.'
+            : 'Роутер подтвердил работу DNS. Правила сохранены.'
     else if (state.value.outcome === 'reverted')
       message.value = 'Роутер автоматически вернул прежние правила.'
   } finally {
@@ -68,7 +107,6 @@ function add() {
       problem.value = 'Домен уже в списке.'
       return
     }
-    if (draft.value.personal.length >= 512) throw new Error()
     draft.value.personal = [...draft.value.personal, name].sort()
     domain.value = ''
     problem.value = ''
@@ -82,7 +120,7 @@ async function loadFeed() {
   if (!input || !selected) return
   input.value = ''
   try {
-    if (selected.size > 96 * 1024) throw new Error()
+    if (selected.size > 524288) throw new Error()
     const feed = parseDomains(await selected.text())
     draft.value.feed = feed
     problem.value = ''
@@ -92,8 +130,17 @@ async function loadFeed() {
   }
 }
 function apply() {
-  const { auto, personal, feed } = draft.value
-  return request({ action: 'apply', config: { auto, personal: [...personal], feed: [...feed] } })
+  const { auto, personal, feed, sources } = draft.value
+  if ([...personal, ...feed].reduce((n, s) => n + s.length + 3, 0) > 524288) return report('domain')
+  return request({
+    action: 'apply',
+    config: {
+      auto,
+      personal: [...personal],
+      feed: [...feed],
+      ...(sources ? { sources: { ...sources } } : {}),
+    },
+  })
 }
 onMounted(() => request({ action: 'status' }))
 </script>
@@ -101,7 +148,9 @@ onMounted(() => request({ action: 'status' }))
   <div class="space-y-5">
     <section class="hero flex flex-wrap items-center justify-between gap-5">
       <div>
-        <h2 class="flex items-center gap-2 text-xl text-white"><ShieldBan :size="22" />Фильтр рекламы</h2>
+        <h2 class="flex items-center gap-2 text-xl text-white">
+          <ShieldBan :size="22" />Фильтр рекламы
+        </h2>
         <p class="mt-2 text-sm text-white/85">
           {{
             sending === 'status'
@@ -166,7 +215,7 @@ onMounted(() => request({ action: 'status' }))
           </p>
           <details>
             <summary class="cursor-pointer text-sm font-bold">
-              Домены в базе · {{ draft.feed.length }}
+              Локальная база · {{ draft.feed.length }}
             </summary>
             <div
               class="mt-3 max-h-40 overflow-auto rounded-xl bg-muted p-3 text-xs break-all whitespace-pre-line"
@@ -187,10 +236,76 @@ onMounted(() => request({ action: 'status' }))
               >Встроенная база</UButton
             >
           </div>
-          <p class="sub">
-            Текстовый файл, один домен в строке. Проверяй источник списка перед заменой базы.
+          <p class="sub">Один домен в строке. Импорт заменяет только локальную базу.</p>
+        </section>
+        <section v-if="draft.sources && supportsSources" class="panel space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="headline">Базы фильтрации</h2>
+            <UButton
+              variant="soft"
+              :loading="sending === 'refresh'"
+              :disabled="!editable || changed || !activeSources"
+              @click="request({ action: 'refresh' })"
+            >
+              <RefreshCw :size="16" />Обновить сейчас
+            </UButton>
+          </div>
+          <div
+            v-for="item in options"
+            :key="item.id"
+            class="flex items-center justify-between gap-4 border-b border-default pb-4"
+          >
+            <div>
+              <p class="text-sm font-bold">{{ item.title }}</p>
+              <p class="sub mt-1">{{ listInfo(item.id) }}</p>
+            </div>
+            <button
+              type="button"
+              class="inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors disabled:opacity-50"
+              :class="draft.sources[item.id] ? 'bg-upload' : 'bg-muted ring-1 ring-default'"
+              role="switch"
+              :aria-label="item.title"
+              :aria-checked="draft.sources[item.id]"
+              :disabled="!editable || !draft.auto"
+              @click="draft.sources[item.id] = !draft.sources[item.id]"
+            >
+              <span
+                class="size-5 rounded-full bg-white shadow-sm transition-transform"
+                :class="{ 'translate-x-5': draft.sources[item.id] }"
+              />
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <p class="text-sm font-bold">Проверять раз в сутки</p>
+            <button
+              type="button"
+              role="switch"
+              aria-label="Проверять раз в сутки"
+              :aria-checked="draft.sources.daily"
+              :disabled="!editable || !activeSources"
+              @click="draft.sources.daily = !draft.sources.daily"
+              class="inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors disabled:opacity-50"
+              :class="draft.sources.daily ? 'bg-upload' : 'bg-muted ring-1 ring-default'"
+            >
+              <span
+                class="size-5 rounded-full bg-white shadow-sm transition-transform"
+                :class="{ 'translate-x-5': draft.sources.daily }"
+              />
+            </button>
+          </div>
+          <p v-if="state.checked" class="sub">Последняя проверка · {{ checkedAt(state.checked) }}</p>
+          <p v-if="state.issue" role="alert" class="text-sm text-warning">{{ errors[state.issue] }}</p>
+          <p class="sub leading-5">
+            {{
+              !draft.auto
+                ? 'Фильтр выключен. Действует только личный список.'
+                : 'Роутер загружает доменные правила по HTTPS и исключает повторы. Для обновлений компьютер не нужен.'
+            }}
           </p>
         </section>
+        <p v-else class="panel sub">
+          Обнови приложение OWHome для подключения баз AdGuard и ShadowWhisperer.
+        </p>
         <section class="panel">
           <h2 class="headline">Личный чёрный список</h2>
           <p class="sub my-3 leading-5">
@@ -233,10 +348,12 @@ onMounted(() => request({ action: 'status' }))
       </div>
       <section class="panel space-y-4">
         <h2 class="headline">Изменения на роутере</h2>
-        <p class="text-sm font-bold">{{ count }} правил после применения</p>
+        <p class="text-sm font-bold">
+          Локальных правил · {{ count }}{{ activeSources ? ' плюс выбранные базы' : '' }}
+        </p>
         <p class="sub leading-5">
           На короткое время прервутся DNS и DHCP. При потере связи пробные изменения отменятся через 40
-          секунд. Расширение продолжит работать при закрытом Mac.
+          секунд. Расширение продолжит работать без компьютера.
         </p>
         <UButton
           class="w-full justify-center rounded-xl py-3 font-bold"
